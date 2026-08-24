@@ -25,21 +25,34 @@ notes/conventions the user added — never discard them.
 
 ## Tools available
 
-Use poppler if installed; fall back to PyMuPDF if not. Use real tools, never guesswork.
-(Windows: poppler installs with `winget install oschwartz10612.Poppler` — then open a NEW
-terminal; PyMuPDF installs with `pip install pymupdf`.)
+Extract text with whatever this machine actually has — probe first, never guess. In order:
 
-**Preferred — poppler:**
+**1. poppler (preferred, layout-preserving):**
 - Page count: `pdfinfo "<file>.pdf"`
-- Extract a page range as layout-preserving text: `pdftotext -f <first> -l <last> -layout "<file>.pdf" -`
+- Page range: `pdftotext -f <first> -l <last> -layout "<file>.pdf" -`
 
-**Fallback — PyMuPDF (pure Python, no PATH setup needed):**
+**2. PyMuPDF (pure Python, `pip install pymupdf`):**
 - Page count: `python -c "import fitz; print(fitz.open('<file>.pdf').page_count)"`
-- Extract a page range: `python -c "import fitz; d=fitz.open('<file>.pdf'); [print(f'--- PDF page {i+1} ---'); print(d[i].get_text()) for i in range(<first>-1, <last>)]"`
+- Page range: `python -c "import fitz; d=fitz.open('<file>.pdf'); [print(f'--- PDF page {i+1} ---'); print(d[i].get_text()) for i in range(<first>-1, <last>)]"`
 
-Probe once at the start: `pdftotext -v`; if that errors, `python -c "import fitz"`.
-Commands elsewhere in this skill are shown in poppler form — substitute the PyMuPDF
-equivalents when poppler is unavailable. PyMuPDF has no exact `-layout` mode: columns
+**3. pypdf / pdfplumber (pure Python — what the official OpenAI `pdf` skill installs;
+   also probe these if a pdf skill is already set up on this machine):**
+- Page count: `python -c "import pypdf; print(len(pypdf.PdfReader('<file>.pdf').pages))"`
+- Page range: `python -c "import pypdf; r=pypdf.PdfReader('<file>.pdf'); [print(f'--- PDF page {i+1} ---'); print(r.pages[i].extract_text()) for i in range(<first>-1, <last>)]"`
+
+**4. MCP PDF tools (e.g. the "PDF Utilities" VS Code extension exposes `read_pdf` /
+   `get_pdf_info`; self-contained JavaScript — no Python, no poppler needed):**
+- If your environment has MCP tools, call `get_pdf_info` for the page count and
+  `read_pdf` with an absolute path for the text.
+
+Probe once at the start, in order: `pdftotext -v` → `python -c "import fitz"` →
+`python -c "import pypdf"` → MCP `read_pdf` availability. If NOTHING works, stop and
+tell the user the one-line fixes — install the OpenAI `pdf` skill (Codex), the
+"PDF Utilities" VS Code extension (Copilot), `winget install oschwartz10612.Poppler`,
+or `pip install pymupdf` — and never fabricate page contents.
+
+Commands elsewhere in this skill are shown in poppler form — substitute the
+equivalents above. PyMuPDF/pypdf/MCP extraction has no exact `-layout` mode: columns
 and ToC page numbers may reflow, so match ToC titles to page numbers deliberately
 instead of trusting the text order.
 
