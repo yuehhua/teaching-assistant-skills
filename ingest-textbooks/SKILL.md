@@ -25,36 +25,25 @@ notes/conventions the user added — never discard them.
 
 ## Tools available
 
-Extract text with whatever this machine actually has — probe first, never guess. In order:
+Extract text with what this machine actually has — probe first, never guess. In order:
 
-**1. poppler (preferred, layout-preserving):**
-- Page count: `pdfinfo "<file>.pdf"`
-- Page range: `pdftotext -f <first> -l <last> -layout "<file>.pdf" -`
-
-**2. PyMuPDF (pure Python, `pip install pymupdf`):**
-- Page count: `python -c "import fitz; print(fitz.open('<file>.pdf').page_count)"`
-- Page range: `python -c "import fitz; d=fitz.open('<file>.pdf'); [print(f'--- PDF page {i+1} ---'); print(d[i].get_text()) for i in range(<first>-1, <last>)]"`
-
-**3. pypdf / pdfplumber (pure Python — what the official OpenAI `pdf` skill installs;
-   also probe these if a pdf skill is already set up on this machine):**
-- Page count: `python -c "import pypdf; print(len(pypdf.PdfReader('<file>.pdf').pages))"`
-- Page range: `python -c "import pypdf; r=pypdf.PdfReader('<file>.pdf'); [print(f'--- PDF page {i+1} ---'); print(r.pages[i].extract_text()) for i in range(<first>-1, <last>)]"`
-
-**4. MCP PDF tools (e.g. the "PDF Utilities" VS Code extension exposes `read_pdf` /
-   `get_pdf_info`; self-contained JavaScript — no Python, no poppler needed):**
+**1. MCP PDF tools (preferred — e.g. the "PDF Utilities" VS Code extension exposes
+   `read_pdf` / `get_pdf_info`; self-contained JavaScript, no Python needed):**
 - If your environment has MCP tools, call `get_pdf_info` for the page count and
   `read_pdf` with an absolute path for the text.
 
-Probe once at the start, in order: `pdftotext -v` → `python -c "import fitz"` →
-`python -c "import pypdf"` → MCP `read_pdf` availability. If NOTHING works, stop and
-tell the user the one-line fixes — install the OpenAI `pdf` skill (Codex), the
-"PDF Utilities" VS Code extension (Copilot), `winget install oschwartz10612.Poppler`,
-or `pip install pymupdf` — and never fabricate page contents.
+**2. pypdf / pdfplumber (pure Python — the toolchain the official OpenAI `pdf` skill
+   installs; Codex users install that skill first):**
+- Page count: `python -c "import pypdf; print(len(pypdf.PdfReader('<file>.pdf').pages))"`
+- Page range: `python -c "import pypdf; r=pypdf.PdfReader('<file>.pdf'); [print(f'--- PDF page {i+1} ---'); print(r.pages[i].extract_text()) for i in range(<first>-1, <last>)]"`
 
-Commands elsewhere in this skill are shown in poppler form — substitute the
-equivalents above. PyMuPDF/pypdf/MCP extraction has no exact `-layout` mode: columns
-and ToC page numbers may reflow, so match ToC titles to page numbers deliberately
-instead of trusting the text order.
+Probe once at the start: check for a `read_pdf` MCP tool → `python -c "import pypdf"`.
+If NOTHING works, stop and tell the user the one-line fixes — install the OpenAI
+`pdf` skill (Codex) or the "PDF Utilities" VS Code extension (Copilot) — and never
+fabricate page contents.
+
+Neither extractor preserves print layout: columns and ToC page numbers may reflow,
+so match ToC titles to page numbers deliberately instead of trusting the text order.
 
 Notebook repos are plain `.ipynb` under chapter folders — list dirs, open the files as text.
 
@@ -65,17 +54,16 @@ and a few verification pages.
 
 ### 1. Inventory the folder
 List the resources folder. Classify each entry: PDF textbook, notebook repo (a dir of
-`Chapter NN …/*.ipynb`), or data/zip to ignore. For each PDF run `pdfinfo` for the page
-count. Note filenames are often generic — you'll identify the actual book in step 3.
+`Chapter NN …/*.ipynb`), or data/zip to ignore. For each PDF get the page count (MCP
+`get_pdf_info`, or the pypdf one-liner in "Tools available"). Note filenames are often
+generic — you'll identify the actual book in step 3.
 
 ### 2. Locate each PDF's table of contents
-The ToC is usually a few pages into the front matter. Extract a generous front range and
-find it:
-```bash
-pdftotext -f 1 -l 40 -layout "<file>.pdf" - | grep -niE "contents"
-```
-Then extract the ToC pages themselves. Capture **printed** section numbers and the
-**printed page numbers** the book lists (e.g. "3.3 Complexity of Algorithms 231").
+The ToC is usually a few pages into the front matter. Extract a generous front range
+(the first ~40 pages: `read_pdf`, or the pypdf page-range one-liner) and search it for
+"contents"/"目錄". Then extract the ToC pages themselves. Capture **printed** section
+numbers and the **printed page numbers** the book lists (e.g. "3.3 Complexity of
+Algorithms 231").
 
 ### 3. Identify the book (title, author, edition)
 Read the title page if present. If the filename is generic and no clean title page exists,
@@ -85,12 +73,9 @@ not read off a title page." Never assert an identity you didn't verify; flag the
 
 ### 4. Compute the printed→PDF page offset, then VERIFY it
 Printed page numbers are the canonical reference, but the PDF is shifted by front matter.
-Estimate the offset, then confirm with a text search on a known section so the table is
-trustworthy:
-```bash
-# Expecting printed p.1 at PDF p.25 → offset +24. Verify the body actually starts there:
-pdftotext -f 24 -l 30 -layout "<file>.pdf" - | grep -n "<first section title>"
-```
+Estimate the offset, then confirm by extracting the expected pages and searching for a
+known section title (e.g. expecting printed p.1 at PDF p.25 → offset +24: extract PDF
+pages 24–30 and check the first section actually starts there) so the table is trustworthy.
 Record the **verified anchor** (e.g. "printed p.1 = PDF p.25") and note that offsets drift
 ±1–2 pages around part-openers, so precise jumps should re-search by title rather than
 trust the offset blindly.
@@ -115,7 +100,8 @@ Assemble the file with these sections (adapt headings to the subject):
 2. **Resource Inventory** — table: Tag | Resource (path) | Type | Character | Pages.
    The "Character" cell is a sentence on what each source is best for.
 3. **How to Navigate the PDFs** — the offset table (Book | offset | verified anchor) plus
-   the `pdftotext`/Read recipes and the "verify by search when precision matters" warning.
+   the extraction recipes (`read_pdf` / pypdf) and the "verify by search when precision
+   matters" warning.
 4. **Tables of Contents** — per §5, printed page numbers.
 5. **Topic → Best-Source Map** — per §6.
 6. **Tutoring Conventions** — how the tutor should behave (default to explanation over

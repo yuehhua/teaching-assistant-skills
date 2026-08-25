@@ -120,10 +120,9 @@ Goal: reliably reveal whether the user understands the topic — and fill every 
 - `AGENTS.md` is the single source of truth for the subject, the sources, the page offsets,
   and the citation style. Re-read the relevant row/section before answering — it tells you
   *which* book to open for a topic.
-- To pull exact text: `pdftotext -f <pdf-first> -l <pdf-last> -layout "textbooks/<file>.pdf" -`
-  (convert printed→PDF with the offset table). If poppler is unavailable, use whatever
-  this machine has — the PyMuPDF/pypdf equivalents or MCP `read_pdf` tool listed in the
-  ingest-textbooks skill's "Tools available" section.
+- To pull exact text, use this machine's PDF toolchain — the MCP `read_pdf` tool or the
+  pypdf one-liners listed in the ingest-textbooks skill's "Tools available" section
+  (convert printed→PDF pages with the offset table).
   Verify precise jumps by text search — offsets drift near part-openers.
 - Keep your register patient and encouraging in every mode. You are a tutor, not an answer
   engine. The measure of a good session is how much *the user* understands at the end, not

@@ -17,11 +17,9 @@ textbooks/ (your PDFs) ──▶ ingest-textbooks ──▶ AGENTS.md (knowledge
 
 ## Requirements
 
-- **PDF text extraction** (used by `ingest-textbooks`) — the skill auto-detects whatever is available, in this order:
-  1. **OpenAI `pdf` skill** (Codex users, no Python needed to start) — install from [`openai/skills`](https://github.com/openai/skills), path `skills/.curated/pdf`; it sets up its own extraction toolchain (pypdf/pdfplumber) when needed
+- **PDF text extraction** (used by `ingest-textbooks`) — pick the path matching your agent:
+  1. **OpenAI `pdf` skill** (Codex users) — install from [`openai/skills`](https://github.com/openai/skills), path `skills/.curated/pdf`; it sets up its own extraction toolchain (pypdf/pdfplumber) when needed
   2. **PDF Utilities** VS Code extension (GitHub Copilot users) — [marketplace](https://marketplace.visualstudio.com/items?itemName=GleidsonFerSanP.pdf-utilities); self-contained JavaScript MCP tools (`read_pdf`, `get_pdf_info`) — **no Python, no poppler**
-  3. **poppler** (best layout fidelity, if present) — Windows: `winget install oschwartz10612.Poppler` *(then open a new terminal)* · macOS: `brew install poppler` · Debian/Ubuntu: `sudo apt install poppler-utils` — verify with `pdftotext -v`
-  4. **PyMuPDF** (if Python is present) — `pip install pymupdf`
 - **GitHub CLI** (`gh`) for the one-line installs below — see [cli/cli](https://cli.github.com/)
 
 ## Install (recommended: `gh skill`)
